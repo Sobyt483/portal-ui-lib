@@ -1,6 +1,6 @@
 import type { PortalBackendMock } from '../../backend/portal-backend-mock.ts';
 import { expect, test } from '../../fixtures/portal-test.ts';
-import { gatewayFailures } from '../../mocks/gateway-failures.ts';
+import { gatewayFailures, isForbidden } from '../../mocks/gateway-failures.ts';
 import {
   gatewayErrorMocks,
   gatewayMocks,
@@ -181,7 +181,9 @@ test.describe('when reading the httpbin fails', () => {
     );
   });
 
-  for (const failure of gatewayFailures()) {
+  for (const failure of gatewayFailures().filter(
+    (failure) => !isForbidden(failure),
+  )) {
     test(`keeps the URL and the navigation of the httpbin and shows the ${failure.errorCode} error for ${failure.description}`, async ({
       page,
       portalBackend,
@@ -201,6 +203,19 @@ test.describe('when reading the httpbin fails', () => {
         .toEqual([HttpBinPage.viewName]);
       await errorPage.expectRecoveryAction(failure.errorCode);
       await expect(portalShell.alert).toHaveCount(0);
+    });
+  }
+
+  for (const failure of gatewayFailures().filter(isForbidden)) {
+    test(`navigates to the 403 error page for ${failure.description}`, async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToHttpBinRead(selectedAccount, failure.mockFile);
+
+      await page.goto(httpBinDashboardPath);
+
+      await errorPage.expectForbiddenPageShown(portalShell);
     });
   }
 

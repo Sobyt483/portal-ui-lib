@@ -8,11 +8,13 @@ import {
   NodeChangeHookConfigService,
   NodeContext,
 } from '@openmfp/portal-ui-lib';
+import { ErrorHandlerService } from '@platform-mesh/portal-ui-lib/services';
 
 @Injectable({ providedIn: 'root' })
 export class NodeChangeHookConfigServiceImpl implements NodeChangeHookConfigService {
   private luigiCoreService = inject(LuigiCoreService);
   private crdGatewayKcpPatchResolver = inject(CrdGatewayKcpPatchResolver);
+  private errorHandlerService = inject(ErrorHandlerService);
   private persistentPanelService = inject(PersistentPanelService);
   private namespacedResourceSelectionService = inject(
     NamespacedResourceSelectionService,
@@ -23,6 +25,14 @@ export class NodeChangeHookConfigServiceImpl implements NodeChangeHookConfigServ
     nextNode: PortalLuigiNode,
     currentContext: NodeContext,
   ) {
+    if (
+      this.errorHandlerService.navigateToErrorPageIfForbidden(
+        nextNode.context?.entityErrorCode,
+      )
+    ) {
+      return;
+    }
+
     this.namespacedResourceSelectionService.restoreNamespaceSearchParam(
       nextNode,
       currentContext,

@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures/portal-test.ts';
-import { gatewayFailures } from '../../mocks/gateway-failures.ts';
+import { gatewayFailures, isForbidden } from '../../mocks/gateway-failures.ts';
 import {
   gatewayErrorMocks,
   gatewayMocks,
@@ -38,9 +38,11 @@ test.describe('a node without side navigation', () => {
   });
 
   test.describe('when reading its resource fails', () => {
-    for (const failure of gatewayFailures(
+    const failures = gatewayFailures(
       gatewayMocks.accountReadForbiddenGraphqlError,
-    )) {
+    );
+
+    for (const failure of failures.filter((failure) => !isForbidden(failure))) {
       test(`keeps the URL, stays without side navigation and shows the ${failure.errorCode} error for ${failure.description}`, async ({
         page,
         portalBackend,
@@ -57,6 +59,19 @@ test.describe('a node without side navigation', () => {
           .toEqual([FullPagePage.viewName]);
         await errorPage.expectRecoveryAction(failure.errorCode);
         await expect(portalShell.alert).toHaveCount(0);
+      });
+    }
+
+    for (const failure of failures.filter(isForbidden)) {
+      test(`navigates to the 403 error page for ${failure.description}`, async ({
+        page,
+        portalBackend,
+      }) => {
+        portalBackend.respondToAccountRead(selectedAccount, failure.mockFile);
+
+        await page.goto(fullPagePath);
+
+        await errorPage.expectForbiddenPageShown(portalShell);
       });
     }
 
@@ -87,32 +102,6 @@ test.describe('a node without side navigation', () => {
       await portalShell.expectNoSideNavigation();
     });
 
-    test('shows the resource after a retry once access was granted', async ({
-      page,
-      portalBackend,
-    }) => {
-      portalBackend.respondToAccountRead(
-        selectedAccount,
-        gatewayErrorMocks.http403Forbidden,
-      );
-      await page.goto(fullPagePath);
-      await errorPage.expectShown(403);
-      await expect(errorPage.subtitle).toHaveText(
-        'If access was just granted, try again.',
-      );
-
-      portalBackend.respondToAccountRead(
-        selectedAccount,
-        gatewayMocks.accountReadSucceeds,
-      );
-      await errorPage.retryButton.click();
-
-      await expect(fullPage.field('spec.displayName')).toContainText(
-        `Display name of ${selectedAccount}`,
-      );
-      await expect(fullPage.errorState).toHaveCount(0);
-    });
-
     test('shows a resource pending deletion without a retry', async ({
       page,
       portalBackend,
@@ -132,9 +121,11 @@ test.describe('a node without side navigation', () => {
   });
 
   test.describe('when reading the account info fails', () => {
-    for (const failure of gatewayFailures(
+    const failures = gatewayFailures(
       gatewayMocks.accountInfoReadForbiddenGraphqlError,
-    )) {
+    );
+
+    for (const failure of failures.filter((failure) => !isForbidden(failure))) {
       test(`keeps the URL, stays without side navigation and shows the ${failure.errorCode} error for ${failure.description}`, async ({
         page,
         portalBackend,
@@ -154,6 +145,26 @@ test.describe('a node without side navigation', () => {
           .toEqual([ErrorPage.viewName]);
         await errorPage.expectRecoveryAction(failure.errorCode);
         await expect(portalShell.alert).toHaveCount(0);
+        expect(
+          portalBackend.requestsTo('accountRead', selectedAccount),
+          'the view of the node must not be rendered',
+        ).toEqual([]);
+      });
+    }
+
+    for (const failure of failures.filter(isForbidden)) {
+      test(`navigates to the 403 error page for ${failure.description}`, async ({
+        page,
+        portalBackend,
+      }) => {
+        portalBackend.respondToAccountInfoRead(
+          selectedAccount,
+          failure.mockFile,
+        );
+
+        await page.goto(fullPagePath);
+
+        await errorPage.expectForbiddenPageShown(portalShell);
         expect(
           portalBackend.requestsTo('accountRead', selectedAccount),
           'the view of the node must not be rendered',

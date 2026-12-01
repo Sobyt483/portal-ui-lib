@@ -447,7 +447,10 @@ export class DetailView {
         },
         error: (error) => {
           if (!isCurrentRead()) return;
-          this.showReadError(this.errorHandlerService.errorCode(error));
+          const code = this.errorHandlerService.errorCode(error);
+          if (!this.errorHandlerService.navigateToErrorPageIfForbidden(code)) {
+            this.showReadError(code);
+          }
         },
         complete: () => {
           if (isCurrentRead() && untracked(this.readState) === 'loading') {

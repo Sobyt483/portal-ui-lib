@@ -1,3 +1,4 @@
+import type { PortalShell } from './portal-shell.ts';
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
@@ -45,13 +46,19 @@ export class ErrorPage {
   readonly retryButton: Locator;
   readonly signInButton: Locator;
   private readonly illustratedMessage: Locator;
+  private readonly page: Page;
 
   constructor(page: Page) {
+    this.page = page;
     this.title = page.getByTestId('error-view-title');
     this.subtitle = page.getByTestId('error-view-subtitle');
     this.retryButton = page.getByTestId('error-view-button-retry');
     this.signInButton = page.getByTestId('error-view-button-sign-in');
     this.illustratedMessage = page.getByTestId('error-view-illustration');
+  }
+
+  static path(code: ErrorCode): string {
+    return `/error/${code}`;
   }
 
   illustration(code: ErrorCode): Locator {
@@ -80,5 +87,17 @@ export class ErrorPage {
     await expect(this.title).toHaveText(ErrorPage.titles[code]);
     await expect(this.illustration(code)).toBeVisible();
     await expect(this.illustrationDrawing(code)).toBeVisible();
+  }
+
+  async expectForbiddenPageShown(portalShell: PortalShell): Promise<void> {
+    await expect(this.page).toHaveURL(ErrorPage.path(403));
+    await this.expectShown(403);
+    await portalShell.expectNoSideNavigation();
+    await expect
+      .poll(() => portalShell.renderedViews())
+      .toEqual([ErrorPage.viewName]);
+    await expect(this.retryButton).toHaveCount(0);
+    await expect(this.signInButton).toHaveCount(0);
+    await expect(portalShell.alert).toHaveCount(0);
   }
 }

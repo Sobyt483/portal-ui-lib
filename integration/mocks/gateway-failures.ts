@@ -43,3 +43,7 @@ export function gatewayFailures(
     },
   ];
 }
+
+export function isForbidden(failure: GatewayFailure): boolean {
+  return failure.errorCode === 403;
+}

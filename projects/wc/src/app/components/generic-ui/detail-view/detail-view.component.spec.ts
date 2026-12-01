@@ -2797,29 +2797,50 @@ describe('DetailViewComponent template', () => {
     },
   );
 
-  it.each([401, 403])(
-    'shows a %i read failure in place and lets the user retry',
-    (code) => {
-      const error = new Error('Read failed');
-      errorHandlerServiceMock.errorCode.mockReturnValue(code);
-      mockResourceService.read
-        .mockReturnValueOnce(throwError(() => error))
-        .mockReturnValueOnce(of(loadedResource));
-      const { fixture, component, find } = createReactiveDetail();
+  it('shows a 401 read failure in place and lets the user retry', () => {
+    const error = new Error('Read failed');
+    errorHandlerServiceMock.errorCode.mockReturnValue(401);
+    errorHandlerServiceMock.navigateToErrorPageIfForbidden.mockReturnValue(
+      false,
+    );
+    mockResourceService.read
+      .mockReturnValueOnce(throwError(() => error))
+      .mockReturnValueOnce(of(loadedResource));
+    const { fixture, component, find } = createReactiveDetail();
 
-      expect(errorHandlerServiceMock.errorCode).toHaveBeenCalledWith(error);
-      expect(find('mfp-dashboard')).toBeNull();
-      expect(find('pm-error-state').code).toBe(code);
-      expect(component.customActions()).toEqual([]);
+    expect(errorHandlerServiceMock.errorCode).toHaveBeenCalledWith(error);
+    expect(
+      errorHandlerServiceMock.navigateToErrorPageIfForbidden,
+    ).toHaveBeenCalledExactlyOnceWith(401);
+    expect(find('mfp-dashboard')).toBeNull();
+    expect(find('pm-error-state').code).toBe(401);
+    expect(component.customActions()).toEqual([]);
 
-      find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
-      fixture.detectChanges();
+    find('pm-error-state').dispatchEvent(new CustomEvent('retry'));
+    fixture.detectChanges();
 
-      expect(mockResourceService.read).toHaveBeenCalledTimes(2);
-      expect(component.resource()).toEqual(loadedResource);
-      expect(find('pm-error-state')).toBeNull();
-    },
-  );
+    expect(mockResourceService.read).toHaveBeenCalledTimes(2);
+    expect(component.resource()).toEqual(loadedResource);
+    expect(find('pm-error-state')).toBeNull();
+  });
+
+  it('leaves a forbidden read to the error page instead of showing it in place', () => {
+    errorHandlerServiceMock.errorCode.mockReturnValue(403);
+    errorHandlerServiceMock.navigateToErrorPageIfForbidden.mockReturnValue(
+      true,
+    );
+    mockResourceService.read.mockReturnValueOnce(
+      throwError(() => new Error('forbidden')),
+    );
+    const { component, find } = createReactiveDetail();
+
+    expect(
+      errorHandlerServiceMock.navigateToErrorPageIfForbidden,
+    ).toHaveBeenCalledExactlyOnceWith(403);
+    expect(find('pm-error-state')).toBeNull();
+    expect(component.resource()).toBeUndefined();
+    expect(component.customActions()).toEqual([]);
+  });
 
   it('shows a pending deletion in place without a retry and keeps resource actions hidden', () => {
     const pending = {

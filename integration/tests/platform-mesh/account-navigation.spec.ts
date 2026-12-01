@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures/portal-test.ts';
-import { gatewayFailures } from '../../mocks/gateway-failures.ts';
+import { gatewayFailures, isForbidden } from '../../mocks/gateway-failures.ts';
 import {
   gatewayErrorMocks,
   gatewayMocks,
@@ -38,32 +38,6 @@ const accountNavigationWithIframeNode: NavigationNode[] = [
   { pathSegment: 'full-page', label: 'Full Page' },
   { pathSegment: 'members', label: 'Members' },
   virtualTreeNode,
-];
-
-const accountWithoutNodesFailures = [
-  {
-    description: 'HTTP 404 Not Found',
-    mockFile: gatewayErrorMocks.http404NotFound,
-    errorCode: 404 as ErrorCode,
-  },
-  {
-    description: 'a GraphQL "forbidden" error',
-    mockFile: gatewayMocks.accountInfoReadForbiddenGraphqlError,
-    errorCode: 403 as ErrorCode,
-  },
-];
-
-const accountNodesFailures = [
-  {
-    description: 'HTTP 403 Forbidden',
-    mockFile: restErrorMocks.http403Forbidden,
-    errorCode: 403 as ErrorCode,
-  },
-  {
-    description: 'HTTP 500 Internal Server Error',
-    mockFile: restErrorMocks.http500InternalServerError,
-    errorCode: 500 as ErrorCode,
-  },
 ];
 
 test.describe('account navigation from the accounts list', () => {
@@ -107,9 +81,11 @@ test.describe('account navigation from the accounts list', () => {
   });
 
   test.describe('when reading the account info fails', () => {
-    for (const failure of gatewayFailures(
+    const failures = gatewayFailures(
       gatewayMocks.accountInfoReadForbiddenGraphqlError,
-    )) {
+    );
+
+    for (const failure of failures.filter((failure) => !isForbidden(failure))) {
       test(`keeps the URL and the side navigation and shows the ${failure.errorCode} error for ${failure.description}`, async ({
         page,
         portalBackend,
@@ -140,6 +116,46 @@ test.describe('account navigation from the accounts list', () => {
         ).toEqual([]);
       });
     }
+
+    for (const failure of failures.filter(isForbidden)) {
+      test(`navigates to the 403 error page for ${failure.description}`, async ({
+        page,
+        portalBackend,
+      }) => {
+        portalBackend.respondToAccountInfoRead(
+          selectedAccount,
+          failure.mockFile,
+        );
+
+        await accountsList.openAccount(selectedAccount);
+
+        await errorPage.expectForbiddenPageShown(portalShell);
+        expect(
+          portalBackend.requestsTo('accountRead', selectedAccount),
+          'the account view must not be rendered',
+        ).toEqual([]);
+        await page.goBack();
+        await expectAccountsListShown(page);
+      });
+    }
+
+    test('opens a healthy account after the 403 error page', async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToAccountInfoRead(
+        selectedAccount,
+        gatewayErrorMocks.http403Forbidden,
+      );
+      await accountsList.openAccount(selectedAccount);
+      await errorPage.expectForbiddenPageShown(portalShell);
+      await page.goBack();
+      await expectAccountsListShown(page);
+
+      await accountsList.openAccount(healthyAccount);
+
+      await expectAccountDashboardShown(page, healthyAccount);
+    });
 
     test('shows the dashboard after a successful retry', async ({
       page,
@@ -247,25 +263,39 @@ test.describe('account navigation from the accounts list', () => {
       );
     });
 
-    for (const failure of accountWithoutNodesFailures) {
-      test(`stays on the account URL with the side navigation of the accounts list and shows the ${failure.errorCode} error for ${failure.description}`, async ({
-        page,
-        portalBackend,
-      }) => {
-        portalBackend.respondToAccountInfoRead(
-          selectedAccount,
-          failure.mockFile,
-        );
+    test('stays on the account URL with the side navigation of the accounts list and shows the 404 error for HTTP 404 Not Found', async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToAccountInfoRead(
+        selectedAccount,
+        gatewayErrorMocks.http404NotFound,
+      );
 
-        await accountsList.openAccount(selectedAccount);
+      await accountsList.openAccount(selectedAccount);
 
-        await expectErrorNodeShown(page, failure.errorCode, accountPath);
-        await portalShell.expectSideNavigation(
-          accountsNavigation,
-          AccountsListPage.navigation,
-        );
-      });
-    }
+      await expectErrorNodeShown(page, 404, accountPath);
+      await portalShell.expectSideNavigation(
+        accountsNavigation,
+        AccountsListPage.navigation,
+      );
+    });
+
+    test('navigates to the 403 error page for a GraphQL "forbidden" error', async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToAccountInfoRead(
+        selectedAccount,
+        gatewayMocks.accountInfoReadForbiddenGraphqlError,
+      );
+
+      await accountsList.openAccount(selectedAccount);
+
+      await errorPage.expectForbiddenPageShown(portalShell);
+      await page.goBack();
+      await expectAccountsListShown(page);
+    });
 
     test('shows the dashboard and the navigation of the account after a successful retry', async ({
       page,
@@ -311,25 +341,39 @@ test.describe('account navigation from the accounts list', () => {
   });
 
   test.describe('when loading the nodes of the account fails', () => {
-    for (const failure of accountNodesFailures) {
-      test(`stays on the account URL with the side navigation of the accounts list and shows the ${failure.errorCode} error for ${failure.description}`, async ({
-        page,
-        portalBackend,
-      }) => {
-        portalBackend.respondToAccountEntityConfig(
-          selectedAccount,
-          failure.mockFile,
-        );
+    test('stays on the account URL with the side navigation of the accounts list and shows the 500 error for HTTP 500 Internal Server Error', async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToAccountEntityConfig(
+        selectedAccount,
+        restErrorMocks.http500InternalServerError,
+      );
 
-        await accountsList.openAccount(selectedAccount);
+      await accountsList.openAccount(selectedAccount);
 
-        await expectErrorNodeShown(page, failure.errorCode, accountPath);
-        await portalShell.expectSideNavigation(
-          accountsNavigation,
-          AccountsListPage.navigation,
-        );
-      });
-    }
+      await expectErrorNodeShown(page, 500, accountPath);
+      await portalShell.expectSideNavigation(
+        accountsNavigation,
+        AccountsListPage.navigation,
+      );
+    });
+
+    test('navigates to the 403 error page for HTTP 403 Forbidden', async ({
+      page,
+      portalBackend,
+    }) => {
+      portalBackend.respondToAccountEntityConfig(
+        selectedAccount,
+        restErrorMocks.http403Forbidden,
+      );
+
+      await accountsList.openAccount(selectedAccount);
+
+      await errorPage.expectForbiddenPageShown(portalShell);
+      await page.goBack();
+      await expectAccountsListShown(page);
+    });
 
     test('loads the nodes again and shows the dashboard after a successful retry', async ({
       page,
@@ -394,9 +438,11 @@ test.describe('account navigation from the accounts list', () => {
   });
 
   test.describe('when the account info is read but reading the account fails', () => {
-    for (const failure of gatewayFailures(
+    const failures = gatewayFailures(
       gatewayMocks.accountReadForbiddenGraphqlError,
-    )) {
+    );
+
+    for (const failure of failures.filter((failure) => !isForbidden(failure))) {
       test(`keeps the URL and the side navigation and shows the ${failure.errorCode} error for ${failure.description}`, async ({
         page,
         portalBackend,
@@ -421,6 +467,24 @@ test.describe('account navigation from the accounts list', () => {
         expect(
           portalBackend.requestsTo('accountInfoRead', selectedAccount),
         ).toHaveLength(1);
+      });
+    }
+
+    for (const failure of failures.filter(isForbidden)) {
+      test(`navigates to the 403 error page for ${failure.description}`, async ({
+        page,
+        portalBackend,
+      }) => {
+        portalBackend.respondToAccountRead(selectedAccount, failure.mockFile);
+
+        await accountsList.openAccount(selectedAccount);
+
+        await errorPage.expectForbiddenPageShown(portalShell);
+        expect(
+          portalBackend.requestsTo('accountRead', selectedAccount),
+        ).toHaveLength(1);
+        await page.goBack();
+        await expectAccountsListShown(page);
       });
     }
 
@@ -534,6 +598,25 @@ test.describe('when listing the accounts fails', () => {
       await expect(portalShell.alert).toHaveCount(0);
     });
   }
+
+  test('shows the accounts after a retry once access was granted', async ({
+    portalBackend,
+  }) => {
+    portalBackend.respondToAccountsList(gatewayErrorMocks.http403Forbidden);
+    await portalShell.navigationItem(AccountsListPage.navigation).click();
+    await errorPage.expectShown(403);
+    await expect(errorPage.subtitle).toHaveText(
+      'If access was just granted, try again.',
+    );
+
+    portalBackend.respondToAccountsList(
+      gatewayMocks.accountsListWithFourReadyAccounts,
+    );
+    await errorPage.retryButton.click();
+
+    await expect(accountsList.accountRow(selectedAccount)).toBeVisible();
+    await expect(errorPage.title).toHaveCount(0);
+  });
 
   test('shows the accounts after a successful retry', async ({
     portalBackend,

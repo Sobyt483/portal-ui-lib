@@ -189,20 +189,21 @@ To see what the portal really requests for a flow, write a temporary spec in `te
 
 ## Verified behavior covered by the tests
 
-The requirement: a failed read never moves the user. The URL stays, the side navigation stays (or stays absent), there is no alert, and the content area shows the error with its image, title and a Retry button.
+The requirement: a failed read never moves the user. The URL stays, the side navigation stays (or stays absent), there is no alert, and the content area shows the error with its image, title and a Retry button. The exception is a forbidden resource: a 403 of its entity (`AccountInfo` read, `/rest/config/<entity>`) or of its detail view read navigates to `/error/403` (`ErrorPage.expectForbiddenPageShown`: no side navigation, only `error-component`, no Retry, no login button, no alert). The navigation replaces the history entry of the forbidden URL, so `page.goBack()` from the error page returns to the accounts list.
 
 The account tests start like a user: they open `/`, which lands on `/home/overview` with the Overview nav item selected (no web component, no backend call), click the Accounts nav item, and open `account-gamma` by clicking its row. Sequence for an account: `AccountInfo` read → `LogicalCluster` read → `/rest/config/core_platform-mesh_io_account?...` → `Account` read in the dashboard (`generic-detail-view`).
 
-`mocks/gateway-failures.ts` lists the gateway failures the loops run through and the error each must show: HTTP 401 → 401, HTTP 403 and a GraphQL "forbidden" error → 403, HTTP 404 → 404, HTTP 500 and any other GraphQL error → 500 (`ErrorHandlerService.errorCode`).
+`mocks/gateway-failures.ts` lists the gateway failures the loops run through and the error each must show: HTTP 401 → 401, HTTP 403 and a GraphQL "forbidden" error → 403, HTTP 404 → 404, HTTP 500 and any other GraphQL error → 500 (`ErrorHandlerService.errorCode`). `isForbidden` splits the loops of a forbidden resource into the 403 failures, which must navigate to `/error/403`, and all others, which stay in place. The list loops keep every failure, including 403.
 
-| What fails                                             | URL                                                 | Side navigation                            | Content                                                         |
-| ------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------- |
-| `Account` or `HttpBin` read, list of accounts/httpbins | unchanged                                           | unchanged                                  | the view renders `pm-error-state`, Retry heals                  |
-| `AccountInfo` read, account has nodes                  | `.../dashboard`, reached through the default child  | the nodes of the account, current selected | only `error-component`, the view is never rendered, Retry heals |
-| `AccountInfo` read, server returns no nodes            | `.../account-gamma`, or a deep link stays as opened | Overview and Accounts, Accounts selected   | only `error-component`, Retry heals content and side navigation |
-| `/rest/config/<entity>` HTTP error                     | as above                                            | as above                                   | only `error-component`, Retry fetches the nodes again           |
-| `LogicalCluster` phase not `Ready`                     | `.../dashboard`                                     | the nodes of the account                   | only `error-component` with 503, Retry heals                    |
-| URL matches no node (`current behavior`)               | unchanged                                           | none                                       | global `/error/404` node with `keepURL`, no Retry               |
+| What fails                                                                 | URL                                                 | Side navigation                            | Content                                                                              |
+| -------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `Account` or `HttpBin` read, list of accounts/httpbins                     | unchanged                                           | unchanged                                  | the view renders `pm-error-state`, Retry heals                                       |
+| `AccountInfo` read, account has nodes                                      | `.../dashboard`, reached through the default child  | the nodes of the account, current selected | only `error-component`, the view is never rendered, Retry heals                      |
+| `AccountInfo` read, server returns no nodes                                | `.../account-gamma`, or a deep link stays as opened | Overview and Accounts, Accounts selected   | only `error-component`, Retry heals content and side navigation                      |
+| `/rest/config/<entity>` HTTP error                                         | as above                                            | as above                                   | only `error-component`, Retry fetches the nodes again                                |
+| `LogicalCluster` phase not `Ready`                                         | `.../dashboard`                                     | the nodes of the account                   | only `error-component` with 503, Retry heals                                         |
+| 403 of `AccountInfo`, `/rest/config/<entity>`, `Account` or `HttpBin` read | `/error/403`, Back returns to the accounts list     | none                                       | global `/error/403` node, no Retry, the view of the forbidden node is never rendered |
+| URL matches no node (`current behavior`)                                   | unchanged                                           | none                                       | global `/error/404` node with `keepURL`, no Retry                                    |
 
 "Only the error view is rendered" is checked by decoding Luigi's web component tags (`luigi-wc-<hex of view URL>`) inside `.wcContainer` (`PortalShell.renderedViews()` must equal `['error-component']`) and the request log (`accountRead` must not be requested). `PortalShell.expectSideNavigation` compares the labels of all `.fd-navigation__link` items exactly and checks the selected one, `expectNoSideNavigation` checks Luigi's `.no-side-nav` class and that there are no items.
 
@@ -220,7 +221,7 @@ The Http Bins nav item is not asserted as selected on the list: it is not select
 
 ### Node without side navigation (`error-without-side-navigation.spec.ts`)
 
-Opens the `full-page` node (`hideSideNav`) of `account-gamma` directly. For every gateway failure, both for the `Account` read of its view and for the `AccountInfo` read of its entity: the URL stays, there is still no side navigation, the error is shown with a Retry button and no alert. Retry heals both. With a Retry button the 403 and 404 subtitles say when trying again helps (access just granted, content just created). A resource pending deletion (`gateway/account-read.pending-deletion.json`) shows the 422 error without a Retry button.
+Opens the `full-page` node (`hideSideNav`) of `account-gamma` directly. For every gateway failure except 403, both for the `Account` read of its view and for the `AccountInfo` read of its entity: the URL stays, there is still no side navigation, the error is shown with a Retry button and no alert. Retry heals both. With a Retry button the 404 subtitle says when trying again helps (content just created); the 403 subtitle (access just granted) is checked on the accounts list, the only remaining place that shows a 403 with Retry. A 403 navigates to `/error/403`. A resource pending deletion (`gateway/account-read.pending-deletion.json`) shows the 422 error without a Retry button.
 
 ### Search list (`search-list.spec.ts`)
 
@@ -230,39 +231,42 @@ Opens the `widgets` node of `account-gamma` directly. The search list keeps its 
 
 Run in a copy of the repository without `npm run build:watch` (see "Running"). Rebuild `dist-wc` for mutations in `projects/wc` and for `ErrorHandlerService`, which the web component bundle compiles in; the portal shell compiles the library from source on every run.
 
-| Mutation                                                     | Fails on                                                   |
-| ------------------------------------------------------------ | ---------------------------------------------------------- |
-| `customNodeProcessingService` not registered in `main.ts`    | account info failure: the title of the error               |
-| `errorComponentConfig` not registered in `main.ts`           | failed nodes: the title of the error                       |
-| `keepSelectedForChildren` not cleared on the failed entity   | no nodes: the labels of the side navigation                |
-| error view not put on the failed entity node                 | no nodes, click-through: the URL (`.../:errorPath`)        |
-| `clearNodeCache()` removed                                   | no nodes and failed nodes, Retry: the URL                  |
-| failed entity node not restored                              | next account and Retry: the URL                            |
-| stale `entityErrorCode` not deleted                          | next account: the labels of the side navigation            |
-| wrapper applied once per node instead of per function        | no nodes, Retry: the URL                                   |
-| hidden error child added below a failed entity               | account info failure: the labels of the side navigation    |
-| error node sets `hideSideNav: false`                         | node without side navigation: the count of `.no-side-nav`  |
-| error node keeps the view of the node (`...errorView` first) | iframe node: the title of the error                        |
-| `virtualTree` kept on the error node                         | deep URL of a virtual tree node: the title of the error    |
-| `processNodeContext` hangs again on failure                  | account info failure: the title of the error               |
-| organization readiness ignored                               | organization not ready: the title of the error             |
-| `errorCode` always 500                                       | account read with HTTP 401: the title of the error         |
-| detail view navigates to `/error/<code>`                     | account read: the URL                                      |
-| list view navigates to `/error/404`                          | accounts list: the URL                                     |
-| failed list leaves the dashboard visible                     | accounts list: table, title and description must be hidden |
-| 404 scene changed to the unregistered `NoMail`               | account info failure: the illustration                     |
-| list retry not wired to the card                             | accounts list, Retry: the table stays hidden               |
-| list view not told about the failure                         | accounts list: the title of the error                      |
-| search subtitle uses the message of `HttpErrorResponse`      | search list: the subtitle                                  |
-| search error not cleared when listing again                  | search list, Retry and new term: the table stays hidden    |
-| search header hidden on a failure                            | search list: the search input must be visible              |
-| Retry shown without the `list` permission                    | search list: Retry must be absent                          |
-| Retry instead of the login button on a 401                   | every 401 test: the login button                           |
-| login button does nothing                                    | session expired: no page load                              |
-| namespace selection shown on a 401                           | httpbin without namespace, 401: the select must be absent  |
-| `retry()` of the error node does nothing                     | Retry: the title stays the error instead of the dashboard  |
-| 403 and 404 suggest trying again without a Retry button      | unknown URL and search list without `list`: the subtitle   |
-| 403 and 404 do not suggest trying again                      | node without side navigation, 403 and 404: the subtitle    |
+| Mutation                                                     | Fails on                                                             |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `customNodeProcessingService` not registered in `main.ts`    | account info failure: the title of the error                         |
+| `errorComponentConfig` not registered in `main.ts`           | failed nodes: the title of the error                                 |
+| `keepSelectedForChildren` not cleared on the failed entity   | no nodes: the labels of the side navigation                          |
+| error view not put on the failed entity node                 | no nodes, click-through: the URL (`.../:errorPath`)                  |
+| `clearNodeCache()` removed                                   | no nodes and failed nodes, Retry: the URL                            |
+| failed entity node not restored                              | next account and Retry: the URL                                      |
+| stale `entityErrorCode` not deleted                          | next account: the labels of the side navigation                      |
+| wrapper applied once per node instead of per function        | no nodes, Retry: the URL                                             |
+| hidden error child added below a failed entity               | account info failure: the labels of the side navigation              |
+| error node sets `hideSideNav: false`                         | node without side navigation: the count of `.no-side-nav`            |
+| error node keeps the view of the node (`...errorView` first) | iframe node: the title of the error                                  |
+| `virtualTree` kept on the error node                         | deep URL of a virtual tree node: the title of the error              |
+| `processNodeContext` hangs again on failure                  | account info failure: the title of the error                         |
+| organization readiness ignored                               | organization not ready: the title of the error                       |
+| `errorCode` always 500                                       | account read with HTTP 401: the title of the error                   |
+| detail view navigates to `/error/<code>` for every code      | account read: the URL                                                |
+| node change hook does not navigate a forbidden entity        | every entity 403: the URL (`.../dashboard`, `.../full-page`)         |
+| detail view shows a 403 in place                             | every detail view 403: the URL                                       |
+| `/error/403` pushed instead of replacing the history entry   | every 403 from the accounts list, Back: the URL                      |
+| list view navigates to `/error/404`                          | accounts list: the URL                                               |
+| failed list leaves the dashboard visible                     | accounts list: table, title and description must be hidden           |
+| 404 scene changed to the unregistered `NoMail`               | account info failure: the illustration                               |
+| list retry not wired to the card                             | accounts list, Retry: the table stays hidden                         |
+| list view not told about the failure                         | accounts list: the title of the error                                |
+| search subtitle uses the message of `HttpErrorResponse`      | search list: the subtitle                                            |
+| search error not cleared when listing again                  | search list, Retry and new term: the table stays hidden              |
+| search header hidden on a failure                            | search list: the search input must be visible                        |
+| Retry shown without the `list` permission                    | search list: Retry must be absent                                    |
+| Retry instead of the login button on a 401                   | every 401 test: the login button                                     |
+| login button does nothing                                    | session expired: no page load                                        |
+| namespace selection shown on a 401                           | httpbin without namespace, 401: the select must be absent            |
+| `retry()` of the error node does nothing                     | Retry: the title stays the error instead of the dashboard            |
+| 403 and 404 suggest trying again without a Retry button      | unknown URL and search list without `list`: the subtitle             |
+| 403 and 404 do not suggest trying again                      | accounts list 403 and node without side navigation 404: the subtitle |
 
 ### Httpbin navigation (`httpbin-navigation.spec.ts`)
 

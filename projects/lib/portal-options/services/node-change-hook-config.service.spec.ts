@@ -4,6 +4,7 @@ import { NamespacedResourceSelectionService } from './namespaced-resource-select
 import { NodeChangeHookConfigServiceImpl } from './node-change-hook-config.service';
 import { TestBed } from '@angular/core/testing';
 import { LuigiCoreService } from '@openmfp/portal-ui-lib';
+import { ErrorHandlerService } from '@platform-mesh/portal-ui-lib/services';
 import { MockedObject } from 'vitest';
 
 describe('NodeChangeHookConfigServiceImpl', () => {
@@ -65,6 +66,56 @@ describe('NodeChangeHookConfigServiceImpl', () => {
     expect(
       mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
     ).toHaveBeenCalledWith(nextNode);
+  });
+
+  describe('a node of a failed entity', () => {
+    let navigateToErrorPageIfForbidden: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      navigateToErrorPageIfForbidden = vi.spyOn(
+        TestBed.inject(ErrorHandlerService),
+        'navigateToErrorPageIfForbidden',
+      );
+    });
+
+    it('leaves a forbidden entity for the error page without processing the node', async () => {
+      navigateToErrorPageIfForbidden.mockReturnValue(true);
+      const nextNode = {
+        initialRoute: '/some/path',
+        virtualTree: true,
+        context: { entityErrorCode: 403 },
+      } as any;
+
+      await service.nodeChangeHook({} as any, nextNode, {} as any);
+
+      expect(navigateToErrorPageIfForbidden).toHaveBeenCalledExactlyOnceWith(
+        403,
+      );
+      expect(mockLuigiCoreService.navigation().navigate).not.toHaveBeenCalled();
+      expect(
+        mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPersistentPanelService.beginTargetUpdate,
+      ).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another error', { entityErrorCode: 404 }, 404],
+      ['no error', {}, undefined],
+      ['no context', undefined, undefined],
+    ])('processes the node with %s', async (_description, context, code) => {
+      const nextNode = { context } as any;
+
+      await service.nodeChangeHook({} as any, nextNode, {} as any);
+
+      expect(navigateToErrorPageIfForbidden).toHaveBeenCalledExactlyOnceWith(
+        code,
+      );
+      expect(
+        mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath,
+      ).toHaveBeenCalledWith(nextNode);
+    });
   });
 
   it('restores the namespace of the selected resource before resolving the KCP path', async () => {

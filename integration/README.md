@@ -36,18 +36,6 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails keeps the URL and the side navigation and shows the 401 error for HTTP 401 Unauthorized' --debug
   ```
 
-- when reading the account info fails › keeps the URL and the side navigation and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails keeps the URL and the side navigation and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
-- when reading the account info fails › keeps the URL and the side navigation and shows the 403 error for a GraphQL "forbidden" error
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails keeps the URL and the side navigation and shows the 403 error for a GraphQL "forbidden" error' --debug
-  ```
-
 - when reading the account info fails › keeps the URL and the side navigation and shows the 404 error for HTTP 404 Not Found
 
   ```bash
@@ -64,6 +52,24 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails keeps the URL and the side navigation and shows the 500 error for any other GraphQL error' --debug
+  ```
+
+- when reading the account info fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
+  ```
+
+- when reading the account info fails › navigates to the 403 error page for a GraphQL "forbidden" error
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails navigates to the 403 error page for a GraphQL "forbidden" error' --debug
+  ```
+
+- when reading the account info fails › opens a healthy account after the 403 error page
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when reading the account info fails opens a healthy account after the 403 error page' --debug
   ```
 
 - when reading the account info fails › shows the dashboard after a successful retry
@@ -96,10 +102,10 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account is missing or forbidden and the server returns no nodes for it stays on the account URL with the side navigation of the accounts list and shows the 404 error for HTTP 404 Not Found' --debug
   ```
 
-- when the account is missing or forbidden and the server returns no nodes for it › stays on the account URL with the side navigation of the accounts list and shows the 403 error for a GraphQL "forbidden" error
+- when the account is missing or forbidden and the server returns no nodes for it › navigates to the 403 error page for a GraphQL "forbidden" error
 
   ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account is missing or forbidden and the server returns no nodes for it stays on the account URL with the side navigation of the accounts list and shows the 403 error for a GraphQL "forbidden" error' --debug
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account is missing or forbidden and the server returns no nodes for it navigates to the 403 error page for a GraphQL "forbidden" error' --debug
   ```
 
 - when the account is missing or forbidden and the server returns no nodes for it › shows the dashboard and the navigation of the account after a successful retry
@@ -114,16 +120,16 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account is missing or forbidden and the server returns no nodes for it shows a healthy account with its own navigation afterwards' --debug
   ```
 
-- when loading the nodes of the account fails › stays on the account URL with the side navigation of the accounts list and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when loading the nodes of the account fails stays on the account URL with the side navigation of the accounts list and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
 - when loading the nodes of the account fails › stays on the account URL with the side navigation of the accounts list and shows the 500 error for HTTP 500 Internal Server Error
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when loading the nodes of the account fails stays on the account URL with the side navigation of the accounts list and shows the 500 error for HTTP 500 Internal Server Error' --debug
+  ```
+
+- when loading the nodes of the account fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when loading the nodes of the account fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
   ```
 
 - when loading the nodes of the account fails › loads the nodes again and shows the dashboard after a successful retry
@@ -150,18 +156,6 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails keeps the URL and the side navigation and shows the 401 error for HTTP 401 Unauthorized' --debug
   ```
 
-- when the account info is read but reading the account fails › keeps the URL and the side navigation and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails keeps the URL and the side navigation and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
-- when the account info is read but reading the account fails › keeps the URL and the side navigation and shows the 403 error for a GraphQL "forbidden" error
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails keeps the URL and the side navigation and shows the 403 error for a GraphQL "forbidden" error' --debug
-  ```
-
 - when the account info is read but reading the account fails › keeps the URL and the side navigation and shows the 404 error for HTTP 404 Not Found
 
   ```bash
@@ -178,6 +172,18 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails keeps the URL and the side navigation and shows the 500 error for any other GraphQL error' --debug
+  ```
+
+- when the account info is read but reading the account fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
+  ```
+
+- when the account info is read but reading the account fails › navigates to the 403 error page for a GraphQL "forbidden" error
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when the account info is read but reading the account fails navigates to the 403 error page for a GraphQL "forbidden" error' --debug
   ```
 
 - when the account info is read but reading the account fails › shows the account after a successful retry
@@ -220,6 +226,12 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when listing the accounts fails keeps the URL and the side navigation and shows the 500 error for any other GraphQL error' --debug
+  ```
+
+- when listing the accounts fails › shows the accounts after a retry once access was granted
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/account-navigation.spec.ts -g 'when listing the accounts fails shows the accounts after a retry once access was granted' --debug
   ```
 
 - when listing the accounts fails › shows the accounts after a successful retry
@@ -302,18 +314,6 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails keeps the URL and the navigation of the httpbin and shows the 401 error for HTTP 401 Unauthorized' --debug
   ```
 
-- when reading the httpbin fails › keeps the URL and the navigation of the httpbin and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails keeps the URL and the navigation of the httpbin and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
-- when reading the httpbin fails › keeps the URL and the navigation of the httpbin and shows the 403 error for a GraphQL "forbidden" error
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails keeps the URL and the navigation of the httpbin and shows the 403 error for a GraphQL "forbidden" error' --debug
-  ```
-
 - when reading the httpbin fails › keeps the URL and the navigation of the httpbin and shows the 404 error for HTTP 404 Not Found
 
   ```bash
@@ -330,6 +330,18 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails keeps the URL and the navigation of the httpbin and shows the 500 error for any other GraphQL error' --debug
+  ```
+
+- when reading the httpbin fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
+  ```
+
+- when reading the httpbin fails › navigates to the 403 error page for a GraphQL "forbidden" error
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/httpbin-navigation.spec.ts -g 'when reading the httpbin fails navigates to the 403 error page for a GraphQL "forbidden" error' --debug
   ```
 
 - when reading the httpbin fails › offers the login button instead of a namespace selection when the session has expired
@@ -424,18 +436,6 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails keeps the URL, stays without side navigation and shows the 401 error for HTTP 401 Unauthorized' --debug
   ```
 
-- when reading its resource fails › keeps the URL, stays without side navigation and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails keeps the URL, stays without side navigation and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
-- when reading its resource fails › keeps the URL, stays without side navigation and shows the 403 error for a GraphQL "forbidden" error
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails keeps the URL, stays without side navigation and shows the 403 error for a GraphQL "forbidden" error' --debug
-  ```
-
 - when reading its resource fails › keeps the URL, stays without side navigation and shows the 404 error for HTTP 404 Not Found
 
   ```bash
@@ -454,16 +454,22 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails keeps the URL, stays without side navigation and shows the 500 error for any other GraphQL error' --debug
   ```
 
+- when reading its resource fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
+  ```
+
+- when reading its resource fails › navigates to the 403 error page for a GraphQL "forbidden" error
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails navigates to the 403 error page for a GraphQL "forbidden" error' --debug
+  ```
+
 - when reading its resource fails › shows the resource after a successful retry
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails shows the resource after a successful retry' --debug
-  ```
-
-- when reading its resource fails › shows the resource after a retry once access was granted
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading its resource fails shows the resource after a retry once access was granted' --debug
   ```
 
 - when reading its resource fails › shows a resource pending deletion without a retry
@@ -476,18 +482,6 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails keeps the URL, stays without side navigation and shows the 401 error for HTTP 401 Unauthorized' --debug
-  ```
-
-- when reading the account info fails › keeps the URL, stays without side navigation and shows the 403 error for HTTP 403 Forbidden
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails keeps the URL, stays without side navigation and shows the 403 error for HTTP 403 Forbidden' --debug
-  ```
-
-- when reading the account info fails › keeps the URL, stays without side navigation and shows the 403 error for a GraphQL "forbidden" error
-
-  ```bash
-  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails keeps the URL, stays without side navigation and shows the 403 error for a GraphQL "forbidden" error' --debug
   ```
 
 - when reading the account info fails › keeps the URL, stays without side navigation and shows the 404 error for HTTP 404 Not Found
@@ -506,6 +500,18 @@ Every test can be run on its own in debug mode. The `-g` pattern is the test's i
 
   ```bash
   npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails keeps the URL, stays without side navigation and shows the 500 error for any other GraphQL error' --debug
+  ```
+
+- when reading the account info fails › navigates to the 403 error page for HTTP 403 Forbidden
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails navigates to the 403 error page for HTTP 403 Forbidden' --debug
+  ```
+
+- when reading the account info fails › navigates to the 403 error page for a GraphQL "forbidden" error
+
+  ```bash
+  npx playwright test --config integration/playwright.config.ts integration/tests/platform-mesh/error-without-side-navigation.spec.ts -g 'when reading the account info fails navigates to the 403 error page for a GraphQL "forbidden" error' --debug
   ```
 
 - when reading the account info fails › shows the resource after a successful retry
