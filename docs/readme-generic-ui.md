@@ -206,7 +206,7 @@ On edit, `metadata.name`, `spec.alias`, `spec.type`, and `metadata.namespace` ar
 
 Each field definition supports the following properties:
 
-- `"label"`: Display name for the field
+- `"label"`: Display name for the field; in tables, this becomes the column heading. Set it to an empty string for a column without a visible heading.
 - `"property"`: JSON path to the resource property (string or array of strings for fallback values)
 - `"propertyField"`: In case the property is a scalar value that represents an object, this property can be used to specify the field to be used for display within that object
   - `"key"`: The name of the field to be used for display
@@ -251,7 +251,7 @@ Each field definition supports the following properties:
     - `"icon"`: UI5 icon name to display at the start of the button
     - `"endIcon"`: UI5 icon name to display at the end of the button
     - `"design"`: Button design variant (options: `"Default"`, `"Positive"`, `"Negative"`, `"Transparent"`, `"Emphasized"`, `"Attention"`)
-    - `"tooltip"`: Tooltip text shown on hover
+    - `"tooltip"`: Tooltip text shown on hover; also used as the button's accessible name when `text` is not set. Provide a descriptive tooltip for icon-only buttons.
     - `"action"`: Action to perform when button is clicked. `"openInModal"` and `"navigate"` use the URL from the field's `property` or static `value`; `"edit"` and `"delete"` are handled internally — `"delete"` is supported for `listView.actions` and opens the resource deletion confirmation dialog.
       - For `"navigate"` and `"openInModal"`, the resolved `value` (or `property`) supports the same `{context.<dot.path>}` **runtime interpolation** as `filters`: any occurrence of `{context.<dot.path>}` is replaced with the corresponding value from the current Luigi node context before the action runs (e.g. `"value": "/workspaces/{context.workspace}/create-component"`). Placeholders that resolve to `undefined` or `null` are left literal in the output.
     - `"modalSettings"`: Configuration for modal when `action: "openInModal"`:
@@ -261,7 +261,7 @@ Each field definition supports the following properties:
       - `"height"`: Custom modal height (allowed units: `"px"`, `"%"`, `"rem"`, `"em"`, `"vh"`, `"vw"`)
   - `"tooltipIcon"`: UI5 icon name to use with `displayAs: "tooltip"` (defaults to `hint`) Don't forget to import picked icon to you portal from ui5 lib
   - `"withCopyButton"`: Boolean flag to show a copy button next to the value for easy copying to clipboard
-  - `"cssCustomization"`: Inline styles applied to the rendered value (partial `CSSStyleDeclaration`, e.g. `backgroundColor`, `fontWeight`)
+  - `"cssCustomization"`: Inline styles applied to the rendered value (partial `CSSStyleDeclaration`, e.g. `backgroundColor`, `fontWeight`). CSS custom properties are also supported, including inherited UI5 theme variables for icon and button colors.
   - `"cssRules"`: Conditional inline styles applied based on the current value (merged on top of `cssCustomization`)
     - supported conditions: `equals`, `notEquals`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `contains`
 - `"dynamicValuesDefinition"`: Configuration for dynamic value loading:
