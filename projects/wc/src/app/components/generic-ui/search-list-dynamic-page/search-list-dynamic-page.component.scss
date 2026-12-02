@@ -92,7 +92,9 @@ ui5-tabcontainer {
 }
 
 .search-input {
-  width: 20rem;
+  width: 25rem;
+  max-width: 100%;
+  min-width: 2rem;
 }
 
 .search-input ui5-icon[slot='icon']:hover {

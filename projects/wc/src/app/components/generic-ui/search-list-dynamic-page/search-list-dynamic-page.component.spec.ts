@@ -90,7 +90,7 @@ describe('SearchListDynamicPage', () => {
       ],
     }).overrideComponent(SearchListDynamicPage, {
       set: {
-        template: '',
+        template: '<ui5-input class="search-input" />',
         imports: [],
         providers: [],
         schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -117,6 +117,30 @@ describe('SearchListDynamicPage', () => {
         page: 1,
       }),
     );
+  });
+
+  describe('search input sizing', () => {
+    beforeEach(() => {
+      document.documentElement.style.fontSize = '16px';
+    });
+
+    afterEach(() => {
+      document.documentElement.style.removeProperty('font-size');
+    });
+
+    it('uses a default width of 25rem', () => {
+      const input = fixture.nativeElement.querySelector('.search-input');
+
+      expect(getComputedStyle(input).width).toBe('400px');
+    });
+
+    it('limits the width to its container with a minimum of 2rem', () => {
+      const input = fixture.nativeElement.querySelector('.search-input');
+      const styles = getComputedStyle(input);
+
+      expect(styles.maxWidth).toBe('100%');
+      expect(styles.minWidth).toBe('32px');
+    });
   });
 
   describe('resourceTitleDefinition', () => {
