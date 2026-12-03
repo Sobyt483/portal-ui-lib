@@ -1,5 +1,6 @@
 import { PortalLuigiNode } from '../models/luigi-node';
 import { PersistentPanelService } from '../persistent-panel/persistent-panel.service';
+import { withResolvedPathParams } from '../persistent-panel/persistent-panel.types';
 import { CrdGatewayKcpPatchResolver } from './crd-gateway-kcp-patch-resolver.service';
 import { NamespacedResourceSelectionService } from './namespaced-resource-selection.service';
 import { Injectable, inject } from '@angular/core';
@@ -49,7 +50,7 @@ export class NodeChangeHookConfigServiceImpl implements NodeChangeHookConfigServ
     await this.crdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath(nextNode);
     updatePersistentPanelTarget({
       ...currentContext,
-      ...(nextNode.context ?? {}),
+      ...withResolvedPathParams(nextNode.context, currentContext),
     });
   }
 

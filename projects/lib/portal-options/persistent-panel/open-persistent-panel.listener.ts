@@ -4,6 +4,7 @@ import {
   mergePersistentPanelTargets,
   parsePersistentPanelConfig,
   persistentPanelTarget,
+  withResolvedPathParams,
 } from './persistent-panel.types';
 import { Injectable, inject } from '@angular/core';
 import {
@@ -26,18 +27,56 @@ export class OpenPersistentPanelListener implements CustomMessageListener {
     _microFrontend: unknown,
     microFrontendNode: { context?: NodeContext; viewUrl?: string } | undefined,
   ): void {
+    const globalContext = this.luigiCoreService.getGlobalContext();
+    const navigationContext = {
+      ...globalContext,
+      ...this.persistentPanelService.currentNavigationContext(),
+    };
+    const nodeContext = withResolvedPathParams(
+      microFrontendNode?.context,
+      navigationContext,
+    );
     const config = parsePersistentPanelConfig(
       customMessage as { id: string },
       microFrontendNode,
       new URL(document.baseURI).origin,
+      {
+        context: { ...navigationContext, ...nodeContext },
+        nodeParams: this.currentNodeParams(),
+      },
     );
     const target = mergePersistentPanelTargets(
       this.persistentPanelService.currentTarget(),
-      persistentPanelTarget(
-        this.luigiCoreService.getGlobalContext(),
-        microFrontendNode?.context,
-      ),
+      persistentPanelTarget(globalContext, nodeContext),
     );
     this.persistentPanelService.open(config, target);
+  }
+
+  private currentNodeParams(): Record<string, string> {
+    const configuredPrefix = this.luigiCoreService.getConfigValue(
+      'routing.nodeParamPrefix',
+    );
+    const prefix =
+      configuredPrefix === false ? '' : (configuredPrefix as string) || '~';
+    const searchParams: Record<string, string> = this.luigiCoreService
+      .routing()
+      .getSearchParams();
+    return Object.fromEntries(
+      Object.entries(searchParams)
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => [
+          key.slice(prefix.length),
+          this.sanitizeNodeParam(value),
+        ]),
+    );
+  }
+
+  private sanitizeNodeParam(value: string): string {
+    return String(value)
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/\//g, '&sol;');
   }
 }
