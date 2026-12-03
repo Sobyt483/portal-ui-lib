@@ -28,7 +28,7 @@ export const getResourceValueByJsonPath = <T>(
   const queryResult = JSONPath({
     path: `${prefix}${property}`,
     json: resource as object,
-  });
+  }) as any[];
   const value = queryResult.length ? queryResult[0] : undefined;
 
   if (value && field.propertyField) {
