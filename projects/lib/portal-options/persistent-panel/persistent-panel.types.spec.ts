@@ -3,6 +3,7 @@ import {
   mergePersistentPanelTargets,
   parsePersistentPanelConfig,
   persistentPanelTarget,
+  withResolvedPathParams,
 } from './persistent-panel.types';
 
 const trustedNode = (viewUrl: string) => ({
@@ -118,6 +119,66 @@ describe('persistent provider panel contract', () => {
         { id: OPEN_PERSISTENT_PANEL_MESSAGE },
         trustedNode('http://provider.example.test/panel'),
         'https://portal.example.test',
+      ),
+    ).toThrow(/registered provider UI URL is invalid/i);
+  });
+
+  it('replaces context and node param placeholders in the registered provider UI URL', () => {
+    expect(
+      parsePersistentPanelConfig(
+        { id: OPEN_PERSISTENT_PANEL_MESSAGE },
+        trustedNode(
+          'https://provider.example.test/panel?organization={context.organization}&account={context.accountId}&tab={nodeParams.tab}',
+        ),
+        'https://portal.example.test',
+        {
+          context: { organization: 'showroom', accountId: 'ig-1' },
+          nodeParams: { tab: 'logs' },
+        },
+      ),
+    ).toEqual({
+      id: 'provider.tools',
+      title: 'Provider tools',
+      url: 'https://provider.example.test/panel?organization=showroom&account=ig-1&tab=logs',
+      origin: 'https://provider.example.test',
+    });
+  });
+
+  it('rejects a registered provider UI URL with unresolved placeholders', () => {
+    expect(() =>
+      parsePersistentPanelConfig(
+        { id: OPEN_PERSISTENT_PANEL_MESSAGE },
+        trustedNode(
+          'https://provider.example.test/panel?organization={context.organization}',
+        ),
+        'https://portal.example.test',
+      ),
+    ).toThrow(/registered provider UI URL has unresolved placeholders/i);
+    expect(() =>
+      parsePersistentPanelConfig(
+        { id: OPEN_PERSISTENT_PANEL_MESSAGE },
+        trustedNode('https://provider.example.test/panel?tab={nodeParams.tab}'),
+        'https://portal.example.test',
+        { context: { organization: 'showroom' }, nodeParams: {} },
+      ),
+    ).toThrow(/registered provider UI URL has unresolved placeholders/i);
+  });
+
+  it('validates the provider UI URL after placeholders are replaced', () => {
+    expect(() =>
+      parsePersistentPanelConfig(
+        { id: OPEN_PERSISTENT_PANEL_MESSAGE },
+        trustedNode('https://{context.host}/panel'),
+        'https://portal.example.test',
+        { context: { host: 'portal.example.test' } },
+      ),
+    ).toThrow(/registered provider UI URL is invalid/i);
+    expect(() =>
+      parsePersistentPanelConfig(
+        { id: OPEN_PERSISTENT_PANEL_MESSAGE },
+        trustedNode('https://provider.example.test/panel?q={context.query}'),
+        'https://portal.example.test',
+        { context: { query: 'x'.repeat(2048) } },
       ),
     ).toThrow(/registered provider UI URL is invalid/i);
   });
@@ -366,5 +427,45 @@ describe('persistent provider panel contract', () => {
         { organization: 'org-b' },
       ),
     ).toEqual({ organization: 'org-b' });
+  });
+});
+
+describe('withResolvedPathParams', () => {
+  it('replaces path parameter placeholders with the resolved values', () => {
+    expect(
+      withResolvedPathParams(
+        {
+          accountId: ':core_platform-mesh_io_accountId',
+          persistentPanel: { id: 'provider.tools' },
+          kcpPath: 'root:orgs:showroom:ig-1',
+        },
+        { accountId: 'ig-1' },
+      ),
+    ).toEqual({
+      accountId: 'ig-1',
+      persistentPanel: { id: 'provider.tools' },
+      kcpPath: 'root:orgs:showroom:ig-1',
+    });
+  });
+
+  it('leaves out placeholders without a resolved value', () => {
+    expect(
+      withResolvedPathParams(
+        { accountId: ':core_platform-mesh_io_accountId', label: 'Account' },
+        {},
+      ),
+    ).toEqual({ label: 'Account' });
+  });
+
+  it('keeps values that are not path parameter placeholders', () => {
+    expect(
+      withResolvedPathParams({ separator: ':', id: 'a:b' }, { separator: '/' }),
+    ).toEqual({ separator: ':', id: 'a:b' });
+  });
+
+  it('returns an empty context for a node without context', () => {
+    expect(withResolvedPathParams(undefined, { accountId: 'ig-1' })).toEqual(
+      {},
+    );
   });
 });

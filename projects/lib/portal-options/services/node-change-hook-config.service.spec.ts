@@ -224,6 +224,26 @@ describe('NodeChangeHookConfigServiceImpl', () => {
       });
     });
 
+    it('keeps the resolved path parameters of the current context', async () => {
+      await service.nodeChangeHook(
+        {} as any,
+        {
+          context: {
+            accountId: ':core_platform-mesh_io_accountId',
+            navigationContext: 'account',
+          },
+        } as any,
+        { organization: 'showroom', accountId: 'ig-1' } as any,
+      );
+
+      expect(completeTargetUpdate).toHaveBeenCalledWith({
+        organization: 'showroom',
+        accountId: 'ig-1',
+        navigationContext: 'account',
+        portalPermissions: {},
+      });
+    });
+
     it('publishes the resolver-enriched path for a nested account', async () => {
       mockCrdGatewayKcpPatchResolver.resolveCrdGatewayKcpPath.mockImplementation(
         async (nextNode) => {
